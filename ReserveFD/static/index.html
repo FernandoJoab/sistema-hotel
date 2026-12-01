@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReserveFD · Sistema de Reservaciones Hoteleras</title>
+<style>
+:root{--sl:#44546A;--gr:#448C2F;--lt:#F2F2F2;--bd:#D9D9D9;--ink:#222;--red:#B04A3A}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Calibri,sans-serif;color:var(--ink);background:#F7F7F8;font-size:14px}
+button{background:var(--gr);color:#fff;border:0;border-radius:6px;padding:.45rem .8rem;font-size:.9rem;cursor:pointer}
+button.sec{background:var(--sl)}button.red{background:var(--red)}button.ghost{background:#fff;color:var(--sl);border:1px solid var(--sl)}
+.card{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:.9rem;margin-bottom:.8rem}.card.dest{outline:3px solid var(--gr)}
+.row{display:flex;gap:.7rem;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1;min-width:130px}
+label{display:block;font-size:.78rem;color:#555;margin-bottom:.2rem}input,select{width:100%;padding:.45rem;border:1px solid #BBB;border-radius:6px;font-size:.92rem;background:#fff}
+input[type=checkbox]{width:auto}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:.88rem}th{background:var(--sl);color:#fff;text-align:left;padding:.45rem}
+td{padding:.45rem;border-bottom:1px solid var(--bd)}tr:nth-child(even) td{background:var(--lt)}
+.badge{display:inline-block;padding:.1rem .5rem;border-radius:10px;font-size:.76rem;color:#fff;background:var(--sl)}.ok{background:var(--gr)}.no{background:var(--red)}.warn{background:#C98A1B}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem}
+.bar{height:14px;background:#D9D9D9;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gr)}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);padding:.7rem 1.1rem;border-radius:8px;color:#fff;display:none;max-width:90%;z-index:99}
+dialog{border:0;border-radius:10px;padding:1.2rem;max-width:440px;width:94%;box-shadow:0 8px 30px #0006}
+h2{color:var(--sl);margin:.2rem 0 .7rem}h3{margin:.3rem 0}.mut{color:#666}.hint{font-size:.8rem;background:var(--lt);padding:.6rem;border-radius:6px;margin-top:.8rem}
+/* ---- carcasa estilo recepción ---- */
+.shell{position:fixed;inset:0;display:grid;grid-template-rows:36px 1fr;grid-template-columns:72px 1fr}
+.top{grid-column:1/3;background:#3a3d42;color:#fff;display:flex;align-items:center;gap:16px;padding:0 12px;font-size:13px;white-space:nowrap;overflow:hidden}
+.top .brand{font-weight:700;font-size:15px}.top button{padding:.2rem .6rem;font-size:.8rem}.top .tb{background:#2c5d1f;border-radius:12px;padding:.1rem .7rem}
+.side{background:#4a4d52;overflow:auto}.side button{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;background:none;border-radius:0;border-left:3px solid transparent;color:#fff;padding:.55rem 0;font-size:10.5px}
+.side button i{font-style:normal;font-size:22px}.side button.on{background:#2f3236;border-left-color:#9ad36b}.side button:hover{background:#3d4045}
+.cont{overflow:auto;padding:12px}
+/* ---- calendario de habitaciones ---- */
+.calwrap{display:flex;gap:12px;align-items:flex-start}
+.tape{overflow:auto;flex:1;background:#fff;border:1px solid #bbb;max-height:calc(100vh - 110px)}
+.tape .mes{text-align:center;font-weight:600;padding:4px;border-bottom:1px solid #ccc;background:#fafafa;position:sticky;left:0}
+.fila{display:grid;grid-template-columns:150px repeat(var(--n),76px);height:33px;min-width:max-content}
+.fila.hd{height:44px;position:sticky;top:0;z-index:5;background:#fff}
+.dia{grid-row:1;text-align:center;font-size:12px;padding-top:3px;border-left:1px solid #ddd;border-bottom:1px solid #ccc;background:#eef4fa;display:flex;flex-direction:column}
+.dia.fin b{color:#e07b00}.dia.hoy{background:#cfe6f7}
+.room{grid-row:1;grid-column:1;display:flex;justify-content:space-between;align-items:center;padding:0 10px;font-weight:700;font-size:13px;border-bottom:1px solid #ddd;position:sticky;left:0;z-index:4;background:#fff}
+.fila:nth-child(odd) .room{background:#ececec}.room.Mantenimiento{background:#e8212a!important;color:#fff}.room.Ocupada{background:#1f5fa8!important;color:#fff}
+.cel{grid-row:1;border-left:1px solid #e3e3e3;border-bottom:1px solid #e3e3e3;cursor:pointer}.cel:hover{background:#e7f3df}.cel.fin{background:#fff8ee}.cel.hoy{background:#d9edf9}
+.blk{grid-row:1;margin:3px 1px;border-radius:3px;padding:0 6px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;align-items:center;z-index:2;cursor:pointer;border:1px solid rgba(0,0,0,.3);font-weight:600}
+.blk.pag{background:#8fcb4a}.blk.pen{background:#f2b632}.blk.bloq{background:repeating-linear-gradient(45deg,#8b1e1e,#8b1e1e 6px,#a63030 6px,#a63030 12px);color:#fff}
+.ctl{width:175px;background:#fff;border:1px solid #bbb;padding:10px;display:flex;flex-direction:column;gap:8px;flex:none}.ctl .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.blk.deb{outline:2px solid #c0141b;outline-offset:-2px}
+@media print{.side,.top,button,.ctl,#toast{display:none!important}.shell{position:static;display:block}.cont{overflow:visible;padding:0}body{background:#fff}}
+.ley{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:8px}.ley i{display:inline-block;width:14px;height:12px;vertical-align:-1px;margin-right:4px;border:1px solid #888}
+/* ---- login ---- */
+.login{position:fixed;inset:0;z-index:20;overflow:hidden;background:#2b2f3c}
+.login>svg,.login .foto,.login .ov{position:absolute;inset:0;width:100%;height:100%}
+.login .foto{background:center/cover no-repeat url(img/fondo.jpg)}.login .ov{background:rgba(15,18,28,.55)}
+.login .barra{position:absolute;top:0;left:0;right:0;height:26px;background:#f4f1f7;color:#333;font-size:13px;display:flex;gap:28px;align-items:center;padding:0 10px;z-index:3;white-space:nowrap;overflow:hidden}
+.login .caja{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:26px}
+.frm{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%}
+.campo{display:flex;align-items:center;gap:14px;width:min(620px,92vw)}.campo svg{width:42px;height:42px;fill:#fff;flex:none}
+.campo input{flex:1;height:46px;background:rgba(0,0,0,.25);border:1.5px solid rgba(255,255,255,.85);border-radius:5px;color:#fff;font-size:18px;font-weight:700;text-align:center;outline:0}
+.campo input::placeholder{color:#fff;opacity:1}.campo input:focus{background:rgba(0,0,0,.42);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.btnl{width:175px;height:50px;background:#fff;color:#555;border:0;border-radius:4px;font-size:19px;cursor:pointer}.btnl:hover{background:#eee}
+.enl{background:none;border:0;color:#fff;opacity:.85;font-size:14px;cursor:pointer;text-decoration:underline;padding:.2rem}
+.login .demo{position:absolute;bottom:10px;right:14px;color:#fff;opacity:.6;font-size:12px;z-index:3}
+.login .aviso{background:#F8E3DF;color:#7a2a1d;padding:.6rem 1rem;border-radius:6px;font-size:.85rem;margin-bottom:1rem;max-width:92vw}
+</style>
+</head>
+<body>
+<main id="app"></main><div id="toast"></div><dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s), iso=d=>d.toISOString().slice(0,10), today=iso(new Date());
+const addD=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(new Date(d.getTime()-d.getTimezoneOffset()*6e4))};
+const dif=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const money=n=>'$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], fmtDia=f=>{const d=new Date(f+'T00:00:00');return DIAS[d.getDay()]+' '+d.getDate()};
+const esFin=f=>[0,6].includes(new Date(f+'T00:00:00').getDay()), abrev=t=>({Sencilla:'SGL',Doble:'DBL',Suite:'STE'}[t]||t.slice(0,3).toUpperCase());
+const hora=f=>(f||'').slice(11,16), ICON={Mañana:'☀️',Tarde:'🌤️',Noche:'🌙'};
+let tok=sessionStorage.getItem('t'),U=JSON.parse(sessionStorage.getItem('u')||'null'),view='',CFG={nombre_hotel:'Hotel ReserveFD',restaurante:false},ST={desde:today,tipo:'',q:''},NPRE=null,CAL=null,TURNO=null,BADGE='',timers=[];
+function toast(m,t='ok'){const e=$('#toast');e.textContent=m;e.style.background=t==='ok'?'#448C2F':'#B04A3A';e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3800)}
+async function api(m,p,b,silent){ // cliente de la API REST: devuelve null si hay error (ya muestra el aviso)
+ try{const r=await fetch('/api'+p,{method:m,headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:b?JSON.stringify(b):undefined});
+  const d=await r.json().catch(()=>({}));if(!r.ok){if(!silent)toast(r.status+' · '+(d.error||'Error del servidor ('+r.statusText+')'),'no');if(r.status===401&&tok)logout();return null}return d}
+ catch(e){if(!silent)toast(location.protocol==='file:'?'Abre la app desde el servidor: ejecuta app.py y entra a http://127.0.0.1:5000 (no abras el HTML directamente)':'No hay conexión con el servidor. ¿Está corriendo app.py?','no');return null}}
+const dlg=(h,w)=>{const d=$('#dlg');d.style.maxWidth=w||'440px';d.innerHTML=h;if(!d.open)d.showModal()}, cerrar=()=>$('#dlg').close();
+// ---- sesión
+async function login(){const d=await api('POST','/auth/login',{correo:$('#c').value,contrasena:$('#p').value});if(!d)return;
+ tok=d.token;U={rol:d.rol,nombre:d.nombre};sessionStorage.setItem('t',tok);sessionStorage.setItem('u',JSON.stringify(U));view=d.rol==='huesped'?'reservar':'cal';TURNO=null;arrancar();render()}
+async function registro(){const d=await api('POST','/auth/registro',{nombre:$('#rn').value,correo:$('#rc').value,contrasena:$('#rp').value});if(d){toast('201 · Cuenta creada. Ya puedes iniciar sesión');vista('in')}}
+async function recuperar(){const d=await api('POST','/auth/recuperar',{correo:$('#c').value});if(d)toast('202 · '+d.mensaje)}
+function logout(){tok=null;U=null;PEND={txt:'',bg:'#2c5d1f'};sessionStorage.clear();timers.forEach(clearInterval);timers=[];BADGE='';render()}
+const vista=v=>{$('#vin').style.display=v==='in'?'':'none';$('#vreg').style.display=v==='reg'?'':'none'};
+// ---- turnos: el servidor cambia solo de turno; aquí se avisa y se muestra el corte
+function arrancar(){timers.forEach(clearInterval);timers=[];if(!U)return;
+ timers.push(setInterval(()=>{const e=$('#fecha');if(e)e.textContent=new Date().toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'})},1000));
+ if(U.rol!=='huesped'){pollTurno();timers.push(setInterval(pollTurno,20000))}}
+let PEND={txt:'',bg:'#2c5d1f'};
+function setBadges(){const b=$('#turnoB'),p=$('#pendB');if(b)b.textContent=BADGE;if(p){p.textContent=PEND.txt;p.style.background=PEND.bg}}
+async function pollTurno(){if(!U||U.rol==='huesped')return;
+ const d=await api('GET','/turnos/actual',null,true);
+ if(d){const prev=TURNO,t=d.turno;TURNO=t.id_turno;BADGE=`${ICON[t.nombre]} Turno ${t.nombre} ${hora(t.inicio)}–${hora(t.fin)} · ${money(d.parcial.total)}`;setBadges();
+  if(prev&&prev!==TURNO){const r=await api('GET','/turnos/'+prev,null,true);if(r)repDlg(r,true);if(view==='turnos')go('turnos')}}
+ const p=await api('GET','/pagos/pendientes',null,true);
+ if(p){PEND=p.vencidos.n>0?{txt:`⚠ Adeudos vencidos: ${money(p.vencidos.total)} (${p.vencidos.n})`,bg:'#9b2c1f'}:{txt:`💳 Por cobrar: ${money(p.total_pendiente)}`,bg:p.total_pendiente>0?'#7a6a1c':'#2c5d1f'};setBadges()}}
+// ---- calendario
+const mover=n=>{ST.desde=addD(ST.desde,n);go('cal')};
+async function vCal(){const N=14,d=await api('GET',`/calendario?desde=${ST.desde}&dias=${N}&tipo=${encodeURIComponent(ST.tipo)}&q=${encodeURIComponent(ST.q)}`);if(!d)return'';CAL=d;
+ let mes=new Date(ST.desde+'T00:00:00').toLocaleDateString('es-MX',{month:'long',year:'numeric'}).replace(' de ',' ');mes=mes[0].toUpperCase()+mes.slice(1);
+ const hd=d.dias.map((x,j)=>`<div class="dia ${esFin(x.fecha)?'fin':''} ${x.fecha===today?'hoy':''}" style="grid-column:${j+2}"><b>${fmtDia(x.fecha)}</b><span>${x.pct}%</span></div>`).join('');
+ const span=(a,b)=>`${Math.max(0,dif(d.desde,a))+2}/${Math.min(N,dif(d.desde,b))+2}`;
+ const filas=d.habitaciones.map(h=>{const id=h.id_habitacion;
+  const cel=d.dias.map((x,j)=>`<div class="cel ${x.fecha===today?'hoy':''} ${esFin(x.fecha)?'fin':''}" style="grid-column:${j+2}" onclick="celda(${id},'${x.fecha}')"></div>`).join('');
+  const rs=d.reservas.filter(r=>r.id_habitacion===id).map(r=>`<div class="blk ${r.pagada?'pag':'pen'} ${!r.pagada&&r.fecha_checkin<=today?'deb':''}" style="grid-column:${span(r.fecha_checkin,r.fecha_checkout)}" onclick="verRes(${r.id_reserva})">${r.pagada?'':'❓ '}R${r.id_reserva}_${esc(r.huesped)}</div>`).join('');
+  const bs=d.bloqueos.filter(b=>b.id_habitacion===id).map(b=>`<div class="blk bloq" style="grid-column:${span(b.fecha_desde,b.fecha_hasta)}" onclick="verBloq(${b.id_bloqueo})">🔒 ${esc(b.motivo)}</div>`).join('');
+  return `<div class="fila"><div class="room ${h.estatus}"><span>${esc(h.numero)}</span><span>${esc(abrev(h.tipo))}</span></div>${cel}${rs}${bs}</div>`}).join('');
+ return `<div class="calwrap"><div class="tape" style="--n:${N}"><div class="mes">${mes}</div><div class="fila hd"><div class="room" style="justify-content:center">CUARTOS</div>${hd}</div>${filas||'<p class="mut" style="padding:1rem">Sin habitaciones para ese filtro.</p>'}</div>
+ <div class="ctl"><div class="g2"><button class="ghost" onclick="mover(-7)" title="Semana anterior">◀</button><button class="ghost" onclick="mover(7)" title="Semana siguiente">▶</button><button class="ghost" onclick="mover(-30)" title="Mes anterior">⏪</button><button class="ghost" onclick="mover(30)" title="Mes siguiente">⏩</button></div>
+ <div><label>Fecha inicial</label><input type="date" value="${ST.desde}" onchange="ST.desde=this.value||today;go('cal')"></div><button class="sec" onclick="ST.desde=today;go('cal')">Hoy</button>
+ <div><label>Tipo de cuarto</label><select onchange="ST.tipo=this.value;go('cal')"><option value="">TODOS</option>${d.tipos.map(t=>`<option ${t===ST.tipo?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+ <div><label>ID cuarto</label><input value="${esc(ST.q)}" onchange="ST.q=this.value;go('cal')"></div><button class="ghost" onclick="go('cal')">⟳ Actualizar</button>
+ <button onclick="NPRE=null;go('nueva')">📝 Nueva reserva</button></div></div>
+ <div class="ley"><span><i style="background:#8fcb4a"></i>Reserva pagada</span><span><i style="background:#f2b632"></i>❓ Sin cobro</span><span><i style="background:#a63030"></i>🔒 Bloqueo</span><span><i style="background:#e8212a"></i>Mantenimiento</span><span><i style="background:#1f5fa8"></i>Ocupada</span><span class="mut">Haz clic en una celda vacía para reservar.</span></div>`}
+function celda(hid,f){NPRE={hid,f};go('nueva')}
+function verRes(id){const r=CAL.reservas.find(x=>x.id_reserva===id);dlg(`<h2>Reserva #${r.id_reserva}</h2><p><b>${esc(r.huesped)}</b><br>Habitación ${esc(r.numero)} (${esc(r.tipo)})<br>${r.fecha_checkin} → ${r.fecha_checkout} · ${dif(r.fecha_checkin,r.fecha_checkout)} noches<br><b>${money(r.total)}</b></p>${badge(r)}<div style="margin-top:.8rem">${accStaff(r)}</div>`)}
+function verBloq(id){const b=CAL.bloqueos.find(x=>x.id_bloqueo===id);dlg(`<h2>🔒 Bloqueo · Hab. ${esc(b.numero)}</h2><p>${esc(b.motivo)}<br>${b.fecha_desde} → ${b.fecha_hasta}</p><div class="row"><button class="red" onclick="liberar(${id})">Liberar habitación</button><button class="ghost" onclick="cerrar()">Cerrar</button></div>`)}
+// ---- reservas (personal)
+const badge=r=>`<span class="badge ${r.estatus==='Cancelada'?'no':'ok'}">${r.estatus}</span> <span class="badge ${r.pagada?'ok':r.pagado>0?'warn':'no'}">${r.pagada?'Pagada':r.pagado>0?'Abonada · debe '+money(r.saldo):'Debe '+money(r.saldo)}</span>`;
+const accStaff=r=>r.estatus==='Cancelada'?'':`${r.pagada?`<button class="ghost" onclick="comprobanteDlg(${r.id_reserva})">Comprobante</button> `:`<button onclick="cobroDlg(${r.id_reserva},${r.saldo})">Cobrar</button> `}<button class="sec" onclick="modDlg(${r.id_reserva},'${r.fecha_checkin}','${r.fecha_checkout}')">Modificar</button> <button class="red" onclick="cancelar(${r.id_reserva})">Cancelar</button>`;
+async function vLista(){const l=await api('GET','/reservas')||[];return `<h2>Reservas del hotel</h2><table><tr><th>Folio</th><th>Huésped</th><th>Hab.</th><th>Entrada</th><th>Salida</th><th>Total</th><th>Estatus</th><th>Acciones</th></tr>${l.map(r=>`<tr><td>#${r.id_reserva}</td><td>${esc(r.huesped)}</td><td>${esc(r.numero)}</td><td>${r.fecha_checkin}</td><td>${r.fecha_checkout}</td><td>${money(r.total)}</td><td>${badge(r)}</td><td>${U.rol==='gerente'?'':accStaff(r)}</td></tr>`).join('')}</table><p class="hint">Solo se puede modificar o cancelar antes del check-in; al cancelar, la habitación vuelve a estar disponible.</p>`}
+async function vNueva(){const hs=await api('GET','/habitaciones')||[],tipos=[...new Set(hs.map(h=>h.tipo))],f=NPRE?NPRE.f:today;
+ return `<h2>Nueva reserva</h2><div class="card"><div class="row"><div><label>Nombre del huésped</label><input id="hn"></div><div><label>Correo electrónico</label><input id="hc" type="email"></div></div>
+ <div class="row" style="margin-top:.6rem"><div><label>Entrada</label><input type="date" id="ni" min="${today}" value="${f}"></div><div><label>Salida</label><input type="date" id="ns" min="${today}" value="${addD(f,1)}"></div><div><label>Tipo de habitación</label><select id="nt"><option value="">Todos</option>${tipos.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div><button onclick="buscarN()">Buscar habitaciones</button></div>
+ <div class="row" style="margin-top:.6rem"><div><label><input type="checkbox" id="cya"> Registrar cobro ahora</label></div><div><label>Método de pago</label><select id="mp"><option>efectivo</option><option>tarjeta</option><option>transferencia</option></select></div></div></div><div class="grid" id="res"></div>`}
+async function buscarN(){const a=$('#ni').value,b=$('#ns').value,l=await api('GET',`/habitaciones/disponibles?entrada=${a}&salida=${b}&tipo=${encodeURIComponent($('#nt').value)}`);if(!l)return;const pre=NPRE&&NPRE.hid;
+ $('#res').innerHTML=l.length?l.sort((x,y)=>(y.id_habitacion==pre)-(x.id_habitacion==pre)).map(h=>`<div class="card ${h.id_habitacion==pre?'dest':''}"><b>Habitación ${esc(h.numero)}</b> · ${esc(h.tipo)}<br><small>${h.noches} noches</small><label style="margin-top:.4rem">Tarifa por noche (editable)</label><input type="number" step="0.01" id="tf${h.id_habitacion}" value="${h.precio_noche}" oninput="$('#tt${h.id_habitacion}').textContent=money(this.value*${h.noches})"><h3 id="tt${h.id_habitacion}">${money(h.total)}</h3><button onclick="reservarN(${h.id_habitacion})">Reservar</button></div>`).join(''):'<p class="mut">No hay habitaciones disponibles en esas fechas.</p>'}
+async function reservarN(hid){const d=await api('POST','/reservas',{id_habitacion:hid,fecha_checkin:$('#ni').value,fecha_checkout:$('#ns').value,huesped_nombre:$('#hn').value,huesped_correo:$('#hc').value,precio_noche:$('#tf'+hid).value});if(!d)return;
+ if($('#cya').checked){const c=await api('POST',`/reservas/${d.id_reserva}/cobro`,{metodo:$('#mp').value});if(!c)return}
+ toast(`201 · Reserva #${d.id_reserva} creada (${money(d.total)})${$('#cya').checked?' y cobrada':''}`);NPRE=null;ST.desde=today;go('cal');pollTurno()}
+function cobroDlg(id,saldo){dlg(`<h2>Cobrar reserva #${id}</h2><p>Saldo pendiente: <b>${money(saldo)}</b></p><div class="row"><div><label>Monto a cobrar (puedes registrar un abono)</label><input id="mm" type="number" step="0.01" max="${saldo}" value="${saldo}"></div><div><label>Método de pago</label><select id="mp"><option>efectivo</option><option>tarjeta</option><option>transferencia</option></select></div></div><div class="row" style="margin-top:.8rem"><button onclick="cobrar(${id})">Registrar cobro</button><button class="ghost" onclick="cerrar()">Cancelar</button></div>`)}
+async function cobrar(id){const d=await api('POST',`/reservas/${id}/cobro`,{metodo:$('#mp').value,monto:$('#mm').value});if(d){toast(d.saldo_restante>0?`201 · Abono registrado. Queda un saldo de ${money(d.saldo_restante)}`:'201 · Cobro registrado: reserva liquidada y sumada al turno actual');await comprobanteDlg(id);pollTurno()}}
+async function comprobanteDlg(id){const c=await api('GET',`/reservas/${id}/comprobante`);if(!c)return;dlg(`<h2>✔ Comprobante #${c.folio}</h2><div class="card">Reserva #${c.reserva} · Habitación ${esc(c.habitacion)} (${esc(c.tipo)})<br>${esc(c.huesped)}<br>${c.entrada} a ${c.salida}<br>Monto cobrado: <b>${money(c.monto)}</b> · ${esc(c.metodo||'tarjeta')} · ${c.estatus}<br>Total de la reserva: ${money(c.total_reserva)} · Saldo: <b>${money(c.saldo)}</b></div><button onclick="cerrar();go(view)">Cerrar</button>`)}
+function modDlg(id,a,b){dlg(`<h2>Modificar reserva #${id}</h2><div class="row"><div><label>Entrada</label><input type="date" id="mi" value="${a}"></div><div><label>Salida</label><input type="date" id="mo" value="${b}"></div></div><div class="row" style="margin-top:.8rem"><button onclick="modificar(${id})">Guardar</button><button class="ghost" onclick="cerrar()">Cerrar</button></div>`)}
+async function modificar(id){const d=await api('PUT','/reservas/'+id,{fecha_checkin:$('#mi').value,fecha_checkout:$('#mo').value});if(d){cerrar();toast('200 · Reserva modificada. Nuevo total: '+money(d.total));go(view);pollTurno()}}
+async function cancelar(id){if(!confirm('¿Cancelar la reserva #'+id+'?'))return;const d=await api('DELETE','/reservas/'+id);if(d){cerrar();toast('200 · Reserva cancelada; la habitación quedó disponible');go(view);pollTurno()}}
+// ---- bloqueos
+async function vBloq(){const hs=await api('GET','/habitaciones')||[],l=await api('GET','/bloqueos')||[];
+ return `<h2>Bloqueo de habitaciones</h2><div class="card"><div class="row"><div><label>Habitación</label><select id="bh">${hs.map(h=>`<option value="${h.id_habitacion}">${esc(h.numero)} · ${esc(h.tipo)}</option>`).join('')}</select></div><div><label>Desde</label><input type="date" id="bd" min="${today}" value="${today}"></div><div><label>Hasta (libera ese día)</label><input type="date" id="bt" min="${today}" value="${addD(today,1)}"></div><div><label>Motivo</label><input id="bm" placeholder="Mantenimiento, pintura, evento..."></div><button class="red" onclick="bloquear()">🔒 Bloquear</button></div></div>
+ <table><tr><th>Habitación</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th></th></tr>${l.map(b=>`<tr><td>${esc(b.numero)}</td><td>${b.fecha_desde}</td><td>${b.fecha_hasta}</td><td>${esc(b.motivo)}</td><td>${U.rol==='gerente'?'':`<button class="sec" onclick="liberar(${b.id_bloqueo})">Liberar</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Sin bloqueos vigentes.</td></tr>'}</table>`}
+async function bloquear(){const d=await api('POST','/bloqueos',{id_habitacion:$('#bh').value,fecha_desde:$('#bd').value,fecha_hasta:$('#bt').value,motivo:$('#bm').value});if(d){toast('201 · Habitación bloqueada');go('bloq')}}
+async function liberar(id){const d=await api('DELETE','/bloqueos/'+id);if(d){cerrar();toast('200 · Habitación liberada');go(view)}}
+// ---- habitaciones y tarifas (administrador)
+async function vHab(){const hs=await api('GET','/habitaciones')||[],tipos=[...new Set(hs.map(h=>h.tipo))];
+ return `<h2>Habitaciones y tarifas</h2><div class="card"><h3>Agregar habitación</h3><div class="row"><div><label>Número</label><input id="an"></div><div><label>Tipo</label><input id="at" list="tp" placeholder="Sencilla, Doble, Suite..."><datalist id="tp">${tipos.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div><div><label>Capacidad</label><input id="ac" type="number" min="1" value="2"></div><div><label>Tarifa por noche</label><input id="ap" type="number" step="0.01"></div><button onclick="addHab()">➕ Agregar</button></div></div>
+ <div class="card"><h3>Cambiar la tarifa de todo un tipo</h3><div class="row"><div><label>Tipo</label><select id="gt">${tipos.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div><div><label>Nueva tarifa por noche</label><input id="gp" type="number" step="0.01"></div><button class="sec" onclick="tarTipo()">Aplicar a todo el tipo</button></div></div>
+ <table><tr><th>Habitación</th><th>Tipo</th><th>Cap.</th><th>Estatus</th><th>Tarifa por noche (manual)</th><th></th></tr>${hs.map(x=>`<tr><td>${esc(x.numero)}</td><td>${esc(x.tipo)}</td><td>${x.capacidad}</td><td><select id="es${x.id_habitacion}">${['Disponible','Ocupada','Mantenimiento'].map(s=>`<option ${s===x.estatus?'selected':''}>${s}</option>`).join('')}</select></td><td><input id="pr${x.id_habitacion}" type="number" step="0.01" value="${x.precio_noche}"></td><td><button onclick="guardarHab(${x.id_habitacion})">Guardar</button></td></tr>`).join('')}</table>`}
+async function addHab(){const d=await api('POST','/habitaciones',{numero:$('#an').value,tipo:$('#at').value,capacidad:$('#ac').value,precio_noche:$('#ap').value});if(d){toast('201 · Habitación '+d.numero+' agregada');go('hab')}}
+async function tarTipo(){const d=await api('PUT','/tarifas/tipo',{tipo:$('#gt').value,precio_noche:$('#gp').value});if(d){toast(`200 · Tarifa actualizada en ${d.habitaciones} habitaciones`);go('hab')}}
+async function guardarHab(id){const d=await api('PUT','/habitaciones/'+id,{estatus:$('#es'+id).value,precio_noche:$('#pr'+id).value});if(d)toast('200 · Habitación actualizada; el cambio se refleja de inmediato')}
+// ---- restaurante, configuración, turnos y reportes
+async function vRest(){if(!CFG.restaurante)return '<h2>Restaurante</h2><p class="mut">El hotel no tiene restaurante habilitado. Actívalo en Configuración.</p>';const l=await api('GET','/restaurante/consumos')||[],tot=l.reduce((s,x)=>s+x.monto,0),puede=U.rol!=='gerente';
+ return `<h2>🍽 Restaurante</h2>${puede?`<div class="card"><div class="row"><div><label>Concepto</label><input id="rcn" placeholder="Desayuno, comida, bebida..."></div><div><label>Monto</label><input id="rm" type="number" step="0.01"></div><div><label>Método de pago</label><select id="rmp"><option>efectivo</option><option>tarjeta</option><option>transferencia</option></select></div><button onclick="venta()">Registrar venta</button></div></div>`:''}
+ <h3>Ventas de hoy: ${money(tot)}</h3><table><tr><th>Hora</th><th>Concepto</th><th>Método</th><th>Monto</th></tr>${l.map(x=>`<tr><td>${hora(x.fecha_hora)}</td><td>${esc(x.concepto)}</td><td>${x.metodo}</td><td>${money(x.monto)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin ventas hoy.</td></tr>'}</table><p class="hint">Cada venta se suma automáticamente a los ingresos del turno en curso.</p>`}
+async function venta(){const d=await api('POST','/restaurante/consumos',{concepto:$('#rcn').value,monto:$('#rm').value,metodo:$('#rmp').value});if(d){toast('201 · Venta registrada en el turno actual');go('rest');pollTurno()}}
+async function vConf(){const sis=await api('GET','/sistema',null,true)||{};return `<h2>⚙ Configuración del hotel</h2><div class="card" style="max-width:520px"><label>Nombre del hotel</label><input id="cn" value="${esc(CFG.nombre_hotel)}"><label style="margin-top:.8rem"><input type="checkbox" id="cr" ${CFG.restaurante?'checked':''}> El hotel cuenta con restaurante</label><p class="mut">Si está activo, aparece el módulo Restaurante y sus ventas entran al reporte de cada turno.</p><button onclick="guardarConf()">Guardar</button></div>
+ <div class="card" style="max-width:520px"><h3>Sistema</h3><p class="mut">Versión ${esc(sis.version||CFG.version)}<br>Carpeta en ejecución: ${esc(sis.carpeta||'-')}<br>Base de datos: ${esc(sis.base_de_datos||'-')}<br>Servidor iniciado: ${esc(sis.servidor_iniciado||'-')}</p></div><div class="card" style="max-width:520px"><h3>Turnos</h3><p>☀️ Mañana 06:00–14:00 · 🌤️ Tarde 14:00–22:00 · 🌙 Noche 22:00–06:00<br>El sistema cierra cada turno solo y genera su reporte de ingresos.</p></div>`}
+async function guardarConf(){const d=await api('PUT','/config',{nombre_hotel:$('#cn').value,restaurante:$('#cr').checked});if(d){CFG=d;toast('200 · Configuración guardada');go('conf')}}
+const repHTML=r=>`<div class="row"><div class="card"><small>Total del turno</small><h2>${money(r.total)}</h2></div><div class="card"><small>Hospedaje</small><h3>${money(r.total_hospedaje)}</h3></div><div class="card"><small>Restaurante</small><h3>${money(r.total_restaurante)}</h3></div></div>
+ <p>${Object.entries(r.por_metodo).map(([k,v])=>`<span class="badge">${k}: ${money(v)}</span>`).join(' ')||'<span class="mut">Sin ingresos en este turno.</span>'}</p>
+ <h3>Cobros de hospedaje</h3><table><tr><th>Hora</th><th>Reserva</th><th>Hab.</th><th>Huésped</th><th>Método</th><th>Monto</th></tr>${r.cobros.map(c=>`<tr><td>${hora(c.fecha)}</td><td>#${c.id_reserva}</td><td>${esc(c.numero)}</td><td>${esc(c.huesped)}</td><td>${c.metodo}</td><td>${money(c.monto)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Sin cobros.</td></tr>'}</table>
+ <h3>Ventas del restaurante</h3><table><tr><th>Hora</th><th>Concepto</th><th>Método</th><th>Monto</th></tr>${r.consumos.map(c=>`<tr><td>${hora(c.fecha)}</td><td>${esc(c.concepto)}</td><td>${c.metodo}</td><td>${money(c.monto)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin ventas.</td></tr>'}</table>`;
+function repDlg(d,auto){const t=d.turno;dlg(`<h2>${auto?'🔔 Cambio de turno · reporte del turno que terminó':'Reporte del turno'}</h2><p><b>${ICON[t.nombre]} ${t.nombre}</b> · ${t.inicio.slice(0,10)} ${hora(t.inicio)} a ${t.fin.slice(0,10)} ${hora(t.fin)} · ${t.estado}</p>${repHTML(d.reporte)}<div class="row" style="margin-top:.8rem"><button onclick="window.print()">🖨 Imprimir</button><button class="ghost" onclick="cerrar()">Cerrar</button></div>`,'820px')}
+async function verTurno(id){const d=await api('GET','/turnos/'+id);if(d)repDlg(d)}
+async function vTurnos(){const a=await api('GET','/turnos/actual'),h=await api('GET','/turnos')||[];if(!a)return'';const t=a.turno;
+ return `<h2>🕒 Turnos e ingresos</h2><div class="card"><h3>${ICON[t.nombre]} Turno actual: ${t.nombre} (${hora(t.inicio)}–${hora(t.fin)})</h3><p class="mut">Termina a las ${hora(t.fin)}; el sistema lo cierra solo y abre el siguiente.</p>${repHTML(a.parcial)}</div>
+ <h3>Turnos cerrados</h3><table><tr><th>Fecha</th><th>Turno</th><th>Horario</th><th>Total</th><th></th></tr>${h.map(x=>`<tr><td>${x.inicio.slice(0,10)}</td><td>${ICON[x.nombre]} ${x.nombre}</td><td>${hora(x.inicio)}–${hora(x.fin)}</td><td><b>${money(x.total)}</b></td><td><button class="sec" onclick="verTurno(${x.id_turno})">Ver reporte</button></td></tr>`).join('')||'<tr><td colspan="5" class="mut">Aún no se cierra ningún turno.</td></tr>'}</table>`}
+async function vPagos(){const d=await api('GET','/pagos/pendientes');if(!d)return'';const puede=U.rol!=='gerente',cls={Vencido:'no',Hoy:'warn',Próximo:''};
+ const tarj=(t,x,c)=>`<div class="card" style="border-left:5px solid ${c}"><small>${t}</small><h2 style="margin:.1rem 0">${money(x.total)}</h2><small>${x.n} reserva(s)</small></div>`;
+ return `<h2>💳 Pagos pendientes y adeudos</h2><div class="row">${tarj('Adeudos vencidos (ya hicieron check-in)',d.vencidos,'#9b2c1f')}${tarj('Por cobrar hoy (check-in de hoy)',d.hoy,'#c98a1b')}${tarj('Próximos (reservas futuras)',d.proximos,'#44546A')}<div class="card" style="border-left:5px solid #448C2F"><small>Total por cobrar</small><h2 style="margin:.1rem 0">${money(d.total_pendiente)}</h2><small>${d.pendientes.length} reserva(s)</small></div></div>
+ ${d.pendientes.length?'':'<p class="card">✔ No hay pagos pendientes. Todas las reservas vigentes están liquidadas.</p>'}
+ <table><tr><th>Estado</th><th>Folio</th><th>Huésped</th><th>Hab.</th><th>Entrada</th><th>Salida</th><th>Total</th><th>Pagado</th><th>Saldo</th><th></th></tr>${d.pendientes.sort((a,b)=>({Vencido:0,Hoy:1,Próximo:2}[a.estado_pago]-{Vencido:0,Hoy:1,Próximo:2}[b.estado_pago])).map(r=>`<tr><td><span class="badge ${cls[r.estado_pago]}">${r.estado_pago}${r.estado_pago==='Vencido'?' · '+r.dias_atraso+' d':''}</span></td><td>#${r.id_reserva}</td><td>${esc(r.huesped)}</td><td>${esc(r.numero)}</td><td>${r.fecha_checkin}</td><td>${r.fecha_checkout}</td><td>${money(r.total)}</td><td>${money(r.pagado)}</td><td><b>${money(r.saldo)}</b></td><td>${puede?`<button onclick="cobroDlg(${r.id_reserva},${r.saldo})">Cobrar</button>`:''}</td></tr>`).join('')}</table>
+ <p class="hint">Un adeudo vencido es una reserva cuyo check-in ya ocurrió y aún tiene saldo. Puedes cobrar el saldo completo o registrar un abono. Si se modifica una reserva ya pagada y el total sube, la diferencia aparece aquí.</p>`}
+// ---- reportes por fecha
+let RS={tab:'ocup',desde:today,hasta:today},VENTAS=null;
+function vRep(){const q=(k,l)=>`<button class="ghost" onclick="rango('${k}')">${l}</button>`;
+ return `<h2>📊 Reportes</h2><div class="card"><div class="row"><div><button class="${RS.tab==='ocup'?'':'ghost'}" onclick="RS.tab='ocup';go('rep')">Ocupación</button> <button class="${RS.tab==='ventas'?'':'ghost'}" onclick="RS.tab='ventas';go('rep')">Ventas</button></div>
+ <div><label>Desde</label><input type="date" id="rd" value="${RS.desde}"></div><div><label>Hasta</label><input type="date" id="rh" value="${RS.hasta}"></div><button onclick="RS.desde=$('#rd').value;RS.hasta=$('#rh').value;reporte()">Generar reporte</button></div>
+ <div style="margin-top:.6rem;display:flex;gap:.4rem;flex-wrap:wrap">${q('hoy','Hoy')}${q('ayer','Ayer')}${q('7','Últimos 7 días')}${q('mes','Este mes')}<span class="mut" style="align-self:center">Una sola fecha = detalle del día; un rango = resumen por día (máximo 31 días).</span></div></div><div id="rt"></div>`}
+function rango(k){RS.hasta=today;if(k==='hoy')RS.desde=today;else if(k==='ayer')RS.desde=RS.hasta=addD(today,-1);else if(k==='7')RS.desde=addD(today,-6);else RS.desde=today.slice(0,8)+'01';go('rep')}
+const tarj2=(t,v,s)=>`<div class="card"><small>${t}</small><h2 style="margin:.1rem 0">${v}</h2>${s?`<small>${s}</small>`:''}</div>`;
+const tabRes=(t,l)=>`<h3>${t} (${l.length})</h3><table><tr><th>Hab.</th><th>Tipo</th><th>Huésped</th><th>Entrada</th><th>Salida</th><th>Total</th><th>Saldo</th></tr>${l.map(r=>`<tr><td>${esc(r.numero)}</td><td>${esc(r.tipo)}</td><td>${esc(r.huesped)}</td><td>${r.fecha_checkin}</td><td>${r.fecha_checkout}</td><td>${money(r.total)}</td><td>${r.saldo>0?`<b style="color:#9b2c1f">${money(r.saldo)}</b>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Ninguna.</td></tr>'}</table>`;
+async function reporte(){const a=RS.desde,b=RS.hasta;if(!a||!b||b<a)return toast('422 · Rango de fechas inválido','no');
+ if(RS.tab==='ventas')return repVentas(a,b);if(a===b)return repDia(a);
+ const l=await api('GET',`/reportes/ocupacion?desde=${a}&hasta=${b}`);if(!l)return;const prom=l.reduce((s,x)=>s+x.ocupadas/Math.max(x.ocupadas+x.disponibles,1),0)/l.length*100;
+ $('#rt').innerHTML=`<div class="row">${tarj2('Ocupación promedio',prom.toFixed(1)+'%',`${a} a ${b}`)}${tarj2('Noches-habitación ocupadas',l.reduce((s,x)=>s+x.ocupadas,0))}<div class="noprint"><button onclick="window.print()">🖨 Imprimir</button></div></div>
+ <table><tr><th>Fecha</th><th>Ocupadas</th><th>Disponibles</th><th>Ocupación</th><th></th></tr>${l.map(x=>`<tr><td>${fmtDia(x.fecha)} · ${x.fecha}</td><td>${x.ocupadas}</td><td>${x.disponibles}</td><td style="width:35%"><div class="bar"><i style="width:${Math.min(x.ocupadas/Math.max(x.ocupadas+x.disponibles,1)*100,100)}%"></i></div></td><td><button class="sec" onclick="RS.desde=RS.hasta='${x.fecha}';go('rep')">Detalle del día</button></td></tr>`).join('')}</table>`}
+async function repDia(f){const d=await api('GET','/reportes/ocupacion/dia?fecha='+f);if(!d)return;
+ $('#rt').innerHTML=`<h3>Ocupación del ${fmtDia(f)} · ${f}</h3><div class="row">${tarj2('Ocupación',d.pct+'%',`${d.ocupadas} de ${d.total_habitaciones-d.mantenimiento} vendibles`)}${tarj2('Ocupadas',d.ocupadas)}${tarj2('Libres',d.libres)}${tarj2('Bloqueadas',d.bloqueadas)}${tarj2('Mantenimiento',d.mantenimiento)}<div class="noprint"><button onclick="window.print()">🖨 Imprimir</button></div></div>
+ ${tabRes('Habitaciones ocupadas (en casa)',d.en_casa)}${tabRes('Llegadas del día',d.llegadas)}${tabRes('Salidas del día',d.salidas)}
+ <h3>Bloqueos (${d.bloqueos.length})</h3><table><tr><th>Hab.</th><th>Desde</th><th>Hasta</th><th>Motivo</th></tr>${d.bloqueos.map(b=>`<tr><td>${esc(b.numero)}</td><td>${b.fecha_desde}</td><td>${b.fecha_hasta}</td><td>${esc(b.motivo)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Ninguno.</td></tr>'}</table>`}
+async function repVentas(a,b){const d=await api('GET',`/reportes/ventas?desde=${a}&hasta=${b}`);if(!d)return;VENTAS=d;const unico=a===b;
+ $('#rt').innerHTML=`<h3>Ventas ${unico?'del '+fmtDia(a)+' · '+a:'del '+a+' al '+b}</h3><div class="row">${tarj2('Total de ventas',money(d.total))}${tarj2('Hospedaje',money(d.total_hospedaje),d.cobros.length+' cobros')}${tarj2('Restaurante',money(d.total_restaurante),d.consumos.length+' ventas')}<div class="noprint"><button onclick="window.print()">🖨 Imprimir</button> <button class="sec" onclick="csv()">⬇ CSV</button></div></div>
+ <p>${Object.entries(d.por_turno).map(([k,v])=>`<span class="badge">${ICON[k]} ${k}: ${money(v)}</span>`).join(' ')} · ${Object.entries(d.por_metodo).map(([k,v])=>`<span class="badge sec">${k}: ${money(v)}</span>`).join(' ')||'Sin ingresos'}</p>
+ ${unico?'':`<h3>Por día</h3><table><tr><th>Fecha</th><th>Hospedaje</th><th>Restaurante</th><th>Total</th></tr>${d.por_dia.map(x=>`<tr><td>${fmtDia(x.fecha)} · ${x.fecha}</td><td>${money(x.hospedaje)}</td><td>${money(x.restaurante)}</td><td><b>${money(x.total)}</b></td></tr>`).join('')}</table>`}
+ <h3>Cobros de hospedaje</h3><table><tr><th>Fecha y hora</th><th>Reserva</th><th>Hab.</th><th>Huésped</th><th>Método</th><th>Monto</th></tr>${d.cobros.map(c=>`<tr><td>${c.fecha.slice(0,16)}</td><td>#${c.id_reserva}</td><td>${esc(c.numero)}</td><td>${esc(c.huesped)}</td><td>${c.metodo}</td><td>${money(c.monto)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Sin cobros.</td></tr>'}</table>
+ <h3>Ventas del restaurante</h3><table><tr><th>Fecha y hora</th><th>Concepto</th><th>Método</th><th>Monto</th></tr>${d.consumos.map(c=>`<tr><td>${c.fecha.slice(0,16)}</td><td>${esc(c.concepto)}</td><td>${c.metodo}</td><td>${money(c.monto)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin ventas.</td></tr>'}</table>`}
+function csv(){const d=VENTAS,f=[['Tipo','Fecha y hora','Detalle','Huésped','Método','Monto'],...d.cobros.map(c=>['Hospedaje',c.fecha,'Reserva #'+c.id_reserva+' Hab. '+c.numero,c.huesped,c.metodo,c.monto]),...d.consumos.map(c=>['Restaurante',c.fecha,c.concepto,'',c.metodo,c.monto])];
+ const t=f.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}));a.download=`ventas_${d.desde}_${d.hasta}.csv`;a.click()}
+// ---- huésped
+async function vReservar(){return `<div class="card"><h2>Buscar y reservar</h2><div class="row"><div><label>Entrada</label><input type="date" id="ei" min="${today}" value="${addD(today,7)}"></div><div><label>Salida</label><input type="date" id="es" min="${today}" value="${addD(today,9)}"></div><button onclick="buscar()">Buscar disponibilidad</button></div></div><div class="grid" id="res"></div>`}
+async function buscar(){const a=$('#ei').value,b=$('#es').value,l=await api('GET',`/habitaciones/disponibles?entrada=${a}&salida=${b}`);if(!l)return;
+ $('#res').innerHTML=l.length?l.map(h=>`<div class="card"><b>Habitación ${esc(h.numero)}</b> · ${esc(h.tipo)}<br><small>${money(h.precio_noche)} por noche · ${h.noches} noches</small><h3>${money(h.total)}</h3><button onclick="reservar(${h.id_habitacion},'${a}','${b}')">Reservar</button></div>`).join(''):'<p class="mut">No hay habitaciones disponibles en esas fechas.</p>'}
+async function reservar(h,a,b){const d=await api('POST','/reservas',{id_habitacion:h,fecha_checkin:a,fecha_checkout:b});if(!d)return;toast('201 · Reserva #'+d.id_reserva+' confirmada. Procede al pago.');view='mis';await render();pagarDlg(d.id_reserva,d.total)}
+function pagarDlg(id,total){dlg(`<h2>Pago de la reserva #${id}</h2><p><b>Total: ${money(total)}</b> (noches × tarifa vigente)</p><label>Titular</label><input id="pt"><label style="margin-top:.5rem">Número de tarjeta</label><input id="pn" placeholder="4242 4242 4242 4242"><p class="hint">Simulación: una tarjeta que termine en 0000 es rechazada (402).</p><div class="row" style="margin-top:.8rem"><button onclick="pagar(${id})">Pagar ${money(total)}</button><button class="ghost" onclick="cerrar()">Cancelar</button></div>`)}
+async function pagar(id){if(!$('#pt').value.trim()||$('#pn').value.replace(/\s/g,'').length<12)return toast('422 · Captura titular y tarjeta válidos','no');
+ const d=await api('POST',`/reservas/${id}/cobro`,{metodo:'tarjeta',token_pago:$('#pn').value.replace(/\s/g,'')});if(d)comprobanteDlg(id)}
+async function vMis(){const l=await api('GET','/reservas')||[];return `<h2>Mis reservas</h2>`+(l.length?l.map(r=>`<div class="card"><b>Reserva #${r.id_reserva}</b> · Habitación ${esc(r.numero)} (${esc(r.tipo)})<br>${r.fecha_checkin} → ${r.fecha_checkout} · ${money(r.total)}<br>${badge(r)}<div style="margin-top:.6rem">${r.estatus==='Cancelada'?'':`${r.pagada?'':`<button onclick="pagarDlg(${r.id_reserva},${r.saldo})">Pagar ${money(r.saldo)}</button> `}<button class="sec" onclick="modDlg(${r.id_reserva},'${r.fecha_checkin}','${r.fecha_checkout}')">Modificar</button> <button class="red" onclick="cancelar(${r.id_reserva})">Cancelar</button>`}</div></div>`).join(''):'<p class="mut">Aún no tienes reservas.</p>')}
+// ---- login (estilo de la pantalla de referencia)
+const FONDO=`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b5428"/><stop offset=".25" stop-color="#3d4150"/><stop offset="1" stop-color="#2b2f3c"/></linearGradient><radialGradient id="g1"><stop offset="0" stop-color="#ffd58a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#w)"/><circle cx="210" cy="330" r="300" fill="url(#g1)"/><circle cx="730" cy="300" r="260" fill="url(#g1)"/>
+<rect x="370" y="115" width="215" height="270" fill="#e8e4da"/><rect x="388" y="135" width="85" height="110" fill="#9a8f78"/><rect x="483" y="135" width="85" height="110" fill="#b8754a"/><rect x="388" y="255" width="85" height="110" fill="#a9824f"/><rect x="483" y="255" width="85" height="110" fill="#b5532f"/>
+<rect x="920" y="45" width="680" height="560" fill="#2a2420"/><rect x="950" y="75" width="650" height="520" fill="#d8c48a"/>
+<rect x="505" y="510" width="250" height="110" fill="#17181f"/><rect x="695" y="345" width="75" height="170" fill="#2b2b33"/><polygon points="630,245 820,245 790,350 660,350" fill="#f3dc9a"/>
+<rect x="195" y="340" width="12" height="95" fill="#1a1a1a"/><polygon points="135,255 275,255 255,340 155,340" fill="#f1d38a"/>
+<rect y="565" width="1600" height="335" fill="#d9d9dc"/><rect x="880" y="430" width="300" height="150" rx="30" fill="#e6e6e8"/><rect x="1320" y="395" width="290" height="190" rx="30" fill="#ececee"/><polygon points="60,650 330,598 1520,885 1440,900 40,900" fill="#a3262a"/></svg>`;
+const ICO_U='<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M2 23c0-6.5 4-10 10-10s10 3.500 10 10z"/></svg>',ICO_L='<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="13" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.4"/></svg>';
+const campo=(ico,id,ph,tipo='text')=>`<div class="campo">${ico}<input id="${id}" type="${tipo}" placeholder="${ph}" autocomplete="off" onkeydown="if(event.key==='Enter')ENTER()"></div>`;
+function ENTER(){$('#vreg').style.display==='none'?login():registro()}
+// ---- carcasa
+const MENU={huesped:[['reservar','🔍','Reservar'],['mis','📖','Mis reservas']],
+ recepcion:[['cal','🏠','Calendario'],['nueva','📝','Nueva reserva'],['lista','📖','Reservas'],['pagos','💳','Pagos'],['bloq','🔒','Bloqueos'],['rest','🍽','Restaurante'],['turnos','🕒','Turnos']],
+ admin:[['cal','🏠','Calendario'],['nueva','📝','Nueva reserva'],['lista','📖','Reservas'],['pagos','💳','Pagos'],['bloq','🔒','Bloqueos'],['hab','🛏','Habitaciones'],['rest','🍽','Restaurante'],['turnos','🕒','Turnos'],['rep','📊','Reportes'],['conf','⚙️','Config.']],
+ gerente:[['cal','🏠','Calendario'],['lista','📖','Reservas'],['pagos','💳','Pagos'],['rest','🍽','Restaurante'],['turnos','🕒','Turnos'],['rep','📊','Reportes']]};
+const VIEWS={pagos:vPagos,cal:vCal,nueva:vNueva,lista:vLista,bloq:vBloq,hab:vHab,rest:vRest,conf:vConf,turnos:vTurnos,rep:vRep,reservar:vReservar,mis:vMis};
+const AFTER={nueva:()=>{if(NPRE)buscarN()},rep:()=>reporte()};
+const go=v=>{view=v;render()};
+async function render(){const A=$('#app');
+ if(!U){A.innerHTML=`<div class="login">${FONDO}<div class="foto"></div><div class="ov"></div>
+ <div class="barra"><span>ReserveFD v${esc(CFG.version||'?')}</span><span>Sistema de Reservaciones Hoteleras</span><span>${esc(CFG.nombre_hotel)}</span></div>
+ <div class="caja">${location.protocol==='file:'?'<div class="aviso"><b>Estás abriendo el archivo directamente.</b> Ejecuta <code>python app.py</code> y entra a <b>http://127.0.0.1:5000</b>.</div>':''}
+  <div id="vin" class="frm">${campo(ICO_U,'c','Usuario (correo)')}${campo(ICO_L,'p','Contraseña','password')}<button class="btnl" onclick="login()">Login</button>
+   <div><button class="enl" onclick="recuperar()">¿Olvidaste tu contraseña?</button> · <button class="enl" onclick="vista('reg')">Crear cuenta</button></div></div>
+  <div id="vreg" class="frm" style="display:none">${campo(ICO_U,'rn','Nombre completo')}${campo(ICO_U,'rc','Correo electrónico')}${campo(ICO_L,'rp','Contraseña (mínimo 8 caracteres)','password')}<button class="btnl" onclick="registro()">Crear cuenta</button>
+   <button class="enl" onclick="vista('in')">Volver al inicio de sesión</button></div></div>
+ ${CFG.demo?'<div class="demo">Demo: recepcion@demo.com · admin@demo.com · gerente@demo.com · huesped@demo.com · 12345678</div>':''}</div>`;return}
+ const items=MENU[U.rol].filter(m=>m[0]!=='rest'||CFG.restaurante);if(!VIEWS[view]||!items.some(m=>m[0]===view))view=items[0][0];
+ A.innerHTML=`<div class="shell"><div class="top"><span class="brand">🏨 ReserveFD</span><span>${esc(CFG.nombre_hotel)}</span><span style="flex:1"></span><span id="fecha"></span><span class="tb" id="turnoB">${BADGE}</span><span class="tb" id="pendB" style="cursor:pointer;background:${PEND.bg}" onclick="go('pagos')" title="Ver pagos pendientes">${PEND.txt}</span><span>${esc(U.nombre)} · ${U.rol}</span><button class="ghost" onclick="logout()">Salir</button></div>
+ <div class="side">${items.map(m=>`<button class="${m[0]===view?'on':''}" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</button>`).join('')}</div><div class="cont" id="cont"><p class="mut">Cargando…</p></div></div>`;
+ $('#turnoB').style.display=$('#pendB').style.display=U.rol==='huesped'?'none':'';const v=view,h=await VIEWS[v]();if(view!==v||!$('#cont'))return;$('#cont').innerHTML=h;(AFTER[v]||(()=>{}))()}
+(async()=>{try{const r=await fetch('/api/config');if(r.ok)CFG=await r.json()}catch(e){}arrancar();render()})();
+</script>
+</body>
+</html>
